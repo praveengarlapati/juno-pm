@@ -4,20 +4,20 @@ _Module 3 · Write an AI PRD Engineers Can Build from._
 
 ## Problem & user
 
-RocketShip PMs need to decide which customer problems to investigate and what to check next. They must trace each finding to its source, judge whether reports describe the same problem, and check for related roadmap work. Juno turns one to five notes selected by the PM into an evidence brief. The PM accepts, edits, or rejects each section before using the brief.
+When a few customer reports sound alike, a RocketShip PM still has to read the notes, check whether they describe the same problem, and see if the team is already working on it. Juno helps with that first pass. It drafts a brief from one to five notes the PM chooses. The PM can accept, edit, or reject each section before deciding what to investigate.
 
-**Harness archetype — Tool-Using Copilot.** A PM starts each run and waits for the result. Juno reads three approved sources and drafts a brief the PM can revise. A machine can verify source IDs and excerpts. The PM judges whether the evidence supports the finding and decides what to investigate next. A single model pass keeps each interactive run short. The course prototype and evaluation use synthetic data.
+**Harness archetype — Tool-Using Copilot.** I picked a copilot because the PM is already there to start the run and check the draft. Juno needs a few tools to read the right sources. A program can check that a quote came from a selected note. The PM still has to decide whether the quote supports the finding.
 
 ## The harness
 
 | Surface | Specification |
 |---|---|
-| 01 Context | Read one to five selected Raw Signals and the approved strategy and roadmap documents at the start of each run. |
+| 01 Context | Read the selected notes, strategy one-pager, and roadmap when the PM starts a run. |
 | 02 Tools | Three read functions and one draft function. |
-| 03 Loop | Read in parallel, draft once, and verify once. Zero automatic retries. Stop after 12 seconds. |
-| 04 Memory | Keep the selection, draft, and PM edits in the active session. PM edits take precedence. |
-| 05 Permissions | Read and draft automatically within scope. Future writes require confirmation. Sending is blocked. |
-| 06 Verification | Check source IDs and excerpts before display. Explain failed checks as gaps for PM review. |
+| 03 Loop | Read in parallel, draft once, and check once. Stop at 12 seconds. No automatic retries. |
+| 04 Memory | Hold the selection, draft, and edits in the PM's current session. The PM's edits take precedence. |
+| 05 Permissions | In-scope reads and drafts are automatic. The workflow ends at a private draft. |
+| 06 Verification | Check the note IDs and quotes before showing the draft. Flag gaps for the PM. |
 
 ## 01 Context · Data Requirements
 
@@ -25,15 +25,15 @@ RocketShip PMs need to decide which customer problems to investigate and what to
 
 | Source | Scope and purpose |
 |---|---|
-| RocketShip Raw Signals | Read only the one to five note IDs selected for this run, under the current PM's access. These notes are the only evidence for customer findings. |
-| Product Strategy One-Pager | Use the approved document to explain whether a supported customer finding aligns with a stated priority. |
-| Product Roadmap | Use the approved roadmap to flag possible matches and cite each item's recorded status. A match is a lead for the PM to check. |
+| RocketShip Raw Signals | Use the one to five notes the PM selected and can access. Base customer findings on these notes alone. |
+| Product Strategy One-Pager | Check whether a finding lines up with a stated priority. Cite the clause you used. |
+| Product Roadmap | Flag possible matches for the PM. Cite each item's ID and status as recorded. |
 
-Exclude unselected notes to preserve the PM's evidence boundary. Exclude the Engineering Capacity Note and Sales Pipeline Snapshot because this brief does not assess staffing or deal impact.
+I kept the scope to those sources so the PM knows exactly what went into the brief. Staffing and deal impact are outside the question this brief answers, so I left out the Engineering Capacity Note and Sales Pipeline Snapshot.
 
 **How fresh must it be**
 
-Read the current available version of each approved source at the start of every run. Keep the source ID and version with each reference. A change in a source can affect the next run. If a source is unavailable, follow the fallback rules in section 03. Never substitute an older copy or expand the search.
+Fetch the current version of each approved source when the PM starts a run. Keep the source ID and version with each reference. Use only the versions read in that run. If a source is unavailable, use the rules in section 03.
 
 ## 02 Tools · System Capabilities
 
@@ -46,39 +46,41 @@ Read the current available version of each approved source at the start of every
 | `read_roadmap(approved_document_id)` | Read | Current roadmap item IDs, descriptions, and recorded statuses from the approved roadmap. |
 | `draft_evidence_brief(raw_signals, strategy, roadmap)` | Draft | A structured brief with findings, source references, confidence, gaps, possible duplicates, and one proposed discovery step. |
 
-The application supplies the approved source IDs from the current PM session. Each read returns a status of `ok`, `partial`, `unavailable`, or `denied`, the record count and records, and an error code and affected IDs when available. The draft returns `ok` or `failed`, with an error code on failure. Each customer finding includes the claim, selected note IDs, exact excerpts, independent report count, confidence, and the reason for that confidence. Give strategy and roadmap statements their own references. Include a persona only if the selected evidence supports it.
+The application passes the approved IDs from the PM’s session. Each read returns the records it found, a count, and a status of `ok`, `partial`, `unavailable`, or `denied`. Include an error code and affected IDs when available. The draft returns `ok` or `failed`, with an error code on failure.
+
+For each finding, include the claim, selected note IDs, exact quotes, the number of independent reports, and the confidence level with a short reason. Give strategy and roadmap statements separate references. Include a persona if the notes support it.
 
 **Deliberate omissions**
 
-Juno has no broad feedback search because it could add notes outside the PM's selection. It has no tools to edit sources, change the roadmap, create Jira tickets, update CRM records, or send messages. Those actions could turn a draft finding into a change that another team or customer acts on.
+I left out broad search to keep the brief grounded in the PM’s selection. The PM handles any changes to sources, roadmap items, Jira tickets, or CRM records, as well as any messages. A draft could be wrong, and people may act on a change before the PM spots the mistake.
 
 ## 03 Loop · AI Costs & Latency
 
 **Turn ceiling and escalation**
 
-Use three steps per run at most. Read the three approved sources in parallel, draft in one model pass, and run one deterministic verification step. Use zero automatic retries.
+Keep the run to three steps. Read the three sources in parallel, make one model call to draft, and run one automated check. The PM can start another run if needed. Juno makes zero automatic retries.
 
 | Condition | What the PM sees |
 |---|---|
 | No selected notes are readable | Stop before drafting. Show “I couldn’t read any selected notes. Check access or select other notes and try again.” |
-| Some selected notes, strategy, or roadmap are unavailable | Show supported sections and name what is missing. Skip any dependent assessment. For example, when the roadmap is unavailable, show that the roadmap check could not run. |
-| Readable sources disagree | Preserve the conflicting accounts and their references. Mark the conclusion as unresolved and ask what the PM should check. |
-| The request violates scope or permissions | Stop. Identify the approved input that needs attention without exposing restricted data. |
-| Drafting or verification fails, or the run reaches 12 seconds | End the run. Return only sections that already passed the automated checks, if any. Explain where the run stopped and let the PM start a new run. |
+| A source is unavailable but at least one selected note is readable | Show what the available sources support and say what is missing. For example, flag the roadmap check as unavailable and leave out the assessment. |
+| Sources disagree | Show the different accounts with their sources. Leave the conclusion open and give the PM a question to check. |
+| The request goes outside the selection or permissions | Stop. Say which approved input needs attention and keep restricted information out of the response. |
+| The draft or check fails, or the run reaches 12 seconds | Stop. Show any sections that passed the check, tell the PM where the run ended, and let them start again. |
 
 **Latency and cost target**
 
-Target p95 under 8 seconds from the PM starting the run to the brief or stop message appearing. End every run by 12 seconds. Bound cost per brief with one model pass, at most three reads, at most five notes, and zero retries. Measure input and output tokens per completed brief during the pilot to set a cost target from observed usage.
+Aim for p95 under 8 seconds from clicking Run to seeing a brief or stop message. Set a hard limit of 12 seconds. The five-note limit, three reads, one model call, and zero retries keep the work per brief predictable. Record input and output tokens per completed brief to estimate the cost.
 
 ## 04 Memory · Data Requirements
 
 **What persists, at what scope**
 
-Keep the selection, retrieved excerpts, source versions, draft, and PM review decisions in the active PM session. A new selection invalidates the previous draft for that selection. Session data never crosses users or teams.
+Keep the selection, quotes, source versions, draft, and review decisions in the PM’s session. If the selection changes, clear the old draft and approvals. Each PM has a separate session.
 
 **Expiry and write rules**
 
-Session data expires when the session ends. The PM's correction takes precedence over generated text for the current draft. Juno cannot write the correction back to any source or reuse it as a fact in a later session.
+Clear the session data when the session ends. The PM’s edits override Juno’s text in that draft. The source records stay as they are.
 
 ## 05 Permissions · AI Risks & Mitigations
 
@@ -88,28 +90,28 @@ Session data expires when the session ends. The PM's correction takes precedence
 |---|---|
 | read | auto |
 | draft | auto |
-| write | confirm |
+| write | confirm · no write tool in this workflow |
 | send | blocked |
 
 **Justification**
 
-Reads run automatically within the PM's selection and access. They change no records. Drafts run automatically because they stay private to the PM session and the PM can edit or reject them. The current version exposes no write tool. Any future write requires confirmation because other teams could act on the change before someone reverses it. Sending is blocked because messages and commitments may reach customers and cannot reliably be recalled.
+Reads can run on their own because they stick to the approved sources. Drafts can run on their own because the draft stays in the PM’s session and the PM can change it. A write needs approval because it changes a record people rely on. Sending is blocked because a message can reach a customer before the PM catches an error.
 
 ## 06 Verification · AI Testing & Measurement
 
 **The check before output ships**
 
-Run the deterministic check before displaying the brief. Each customer finding must cite at least one selected Raw Signal ID and include an exact excerpt from the version read in that run. A finding fails if any cited ID is outside the selection, the source is missing, or an excerpt does not match. Check strategy references against the retrieved clauses. Check each possible roadmap match against the retrieved item ID and its recorded status.
+Before showing the brief, check that every customer finding cites at least one selected Raw Signal ID. Each quote must match the version Juno read. Fail the finding if a source is missing, an ID is outside the selection, or a quote differs. Check strategy references against the retrieved clauses and roadmap matches against the item IDs and statuses.
 
-High confidence requires direct support from at least two independent selected notes and no contradictory evidence. One direct report or uncertain independence is medium confidence. Missing, indirect, or conflicting evidence is a gap. Count known duplicate reports once and keep uncertain duplicates out of the independent count. The check can verify records, excerpts, and counts from known duplicate groups. The PM decides whether the excerpts support the claim and resolves uncertain duplicates before accepting it.
+Use high confidence for at least two independent notes that directly support a finding, with no contradiction. Use medium for one direct report or if it is unclear whether the reports are independent. Count a known duplicate group once. Leave uncertain duplicates out of the independent count. The automated check can confirm IDs, quotes, and known groups. The PM has to judge whether the evidence supports the claim.
 
 **Failure behaviour**
 
-If a claim fails a check, keep it out of the findings. Show a gap marked **Needs PM review** with the reason and one question that could resolve it. Keep findings that pass the checks. Label assumptions and possible matches. The PM can accept, edit, or reject each section and decides whether to use the brief for discovery.
+Put missing, indirect, or conflicting evidence in **Needs PM review**. If a check fails, use the same section to explain why and give the PM a question that could resolve it. Keep supported findings, mark assumptions and possible matches, and let the PM accept, edit, or reject each section.
 
 ## Eval plan
 
-Use the [Module 5 human evaluation rubric](../05-evals/human-rubric.md) for the fixed synthetic cases, review cadence, and pass criteria. A brief passes only if evidence fidelity passes and each scored dimension is at least 4 out of 5. A correct stop must pass evidence fidelity and give the PM a recovery step.
+I’d start with synthetic cases that contain a single note, a duplicate report, conflicting accounts, or a missing source. Have a PM check whether the customer findings follow from the selected notes and whether the next step makes sense. Include a case with no readable notes. That case passes only if Juno stops, explains what happened, and gives the PM a way to try again.
 
 ## Out of scope
 

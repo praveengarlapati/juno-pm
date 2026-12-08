@@ -1,6 +1,6 @@
 # Prototype · Juno
 
-> Module 2 · Prototype the Idea Worth Building. The working build that tests your idea, made with your build tool of choice.
+_Module 2 · Prototype the Idea Worth Building_
 
 ### Prompt used
 Build a low-fidelity internal PM screen called “Juno Evidence Brief.”
@@ -11,14 +11,14 @@ Do not invent customer facts. Clearly label assumptions and low-confidence resul
 
 ## Prototype link
 
-[Open the bundled Juno Evidence Brief demo](demo/index.html). To run the demo after downloading or cloning the repo, open `02-prototype/demo/index.html` in a browser.
+[Juno Evidence Brief demo](demo/index.html). Download or clone the repo and open `02-prototype/demo/index.html` in a browser.
 
 ## What it demonstrates
 
-**Testable assumption.** A PM can choose a next discovery step from one screen by checking which notes support the findings, seeing where the evidence is weak, and reviewing each section. The demo uses five synthetic notes. Changing the selection changes the brief and its source references. The PM can accept, edit, or reject sections and export the sections they approve.
+I wanted to see if a PM could look at a brief, tell which findings were backed by the notes, and pick a useful question to investigate. I built one screen so the original notes and the draft sit side by side. The PM can change the selection, accept, edit, or reject each section, and export what they approve.
 
 ## Debrief
 
-- **What worked.** With all five notes selected, the demo shows two themes. Selecting only FB-1041 changes the finding to queue transfer visibility, cites only FB-1041, and removes the repeated signal. Clearing the selection shows a prompt to select a note.
-- **What felt like a toy.** A fixed set of rules builds the brief from synthetic notes. The screen demonstrates the review flow. It does not measure model accuracy, use the strategy or roadmap tools from Module 3, or save a draft after the page closes.
-- **Next pass.** In Show and Swap, ask a peer to open the demo cold, identify one supported finding and one assumption, then pick a discovery question. Record where they hesitate and what they think the prototype is testing. This debrief records the functional review. Peer feedback is pending.
+- **What worked.** I saw two themes with all five notes selected. When I kept only FB-1041, the brief narrowed to the reason calls move between queues, cited just that note, and dropped the repeated signal. With no notes selected, it asked me to pick one.
+- **What felt like a toy.** I used five made-up notes and a few fixed rules to stand in for the AI. That let me try the review flow. I still have no evidence that a model could produce the same quality of brief.
+- **Next pass.** I want a peer to try it without a walkthrough. I’d ask them to point to one supported finding and one assumption, then tell me what they’d investigate. I haven’t collected that feedback yet.

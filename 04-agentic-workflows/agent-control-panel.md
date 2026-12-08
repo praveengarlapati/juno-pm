@@ -4,50 +4,50 @@ _Module 4 · Decide When an Agent Acts on Its Own._
 
 ## What Juno Is Doing
 
-Insight synthesis (Level 2, Semi-Autonomous): Juno turns up to five RocketShip Raw Signals selected by the product manager (PM) into an evidence brief for PM review.
+I chose Level 2, Semi-Autonomous, for insight synthesis. The PM picks up to five RocketShip Raw Signals and starts the run. Juno does the reading and drafting in one bounded ReAct cycle, then hands the brief back to the PM.
 
-The PM starts a run and Juno performs one bounded ReAct cycle within the [Module 3 PRD](../03-harness-prd/prd.md). The failure to catch is **false corroboration**. If two notes describe the same underlying report, Juno could mistake them for independent evidence and give the PM an overstated finding.
+The mistake I’m most concerned about is counting two copies of the same report as two customer signals. That can make a weak finding look stronger than it is. The source and access rules come from the [PRD](../03-harness-prd/prd.md).
 
 ## Four Levers
 
 **Stop Conditions** (Loop):
 
-Maximum 3 workflow steps: (1) read approved sources in parallel, (2) draft in 1 model pass, and (3) run 1 deterministic verification check. Use one bounded ReAct cycle. Abort on the first scope or permission violation, if 0 selected notes are readable, or if draft generation or verification cannot complete. Use 0 automatic retries and a 12-second hard timeout. If an approved context source is unavailable or some selected notes fail to load, continue with the available evidence and flag the gaps.
+Three steps per run. Read the approved sources in parallel, draft with one model call, and check the draft once. Stop at 12 seconds, with zero automatic retries. Stop sooner if the request goes outside the PM’s access or selection, no selected note can be read, or the draft or check fails. If some sources are missing, use what is readable and name the gap.
 
 **Structured Tool Outputs** (Tools):
 
-Read tools (Raw Signals, Product Strategy One-Pager, Product Roadmap) return status (ok, partial, unavailable, or denied), record_count, records, and an error code with any failed IDs. Each record carries source_type, source_id, source_version, and relevant text. Include known duplicate groups for Raw Signals and item status for roadmap records. A zero-record Raw Signals result has status unavailable.
+- **Read.** Return `ok`, `partial`, `unavailable`, or `denied`, plus `record_count` and `records`. A failed read includes an error code and any affected IDs. Each record has `source_type`, `source_id`, `source_version`, and the relevant text. Include known duplicate groups for Raw Signals and the recorded status for roadmap items. A read with no Raw Signals returns `unavailable` unless access was denied.
 
-Draft returns status (ok or failed), structured findings and gaps, and an error code on failure. Each finding includes claim, selected Raw Signal IDs, exact excerpts, independent report count, confidence, and reason. Strategy alignment and possible roadmap matches have their own references.
+- **Draft.** Return `ok` and the findings and gaps, or `failed` with an error code. For each finding, include the claim, note IDs, exact quotes, independent report count, and the confidence level with a reason. Give strategy and roadmap statements separate references.
 
-Verification returns pass, needs_review, or error, with a reason per flagged section. It checks required fields, selected source IDs, and exact excerpts against the retrieved text. The PM checks whether the cited evidence supports the claim in context.
+- **Check.** Return `pass`, `needs_review`, or `error` and explain each flagged section. Check required fields, note IDs, and exact quotes. The PM reads the quote in context and decides whether it supports the finding.
 
 **Confidence Thresholds** (Verification):
 
-High applies when at least two independent selected notes directly support the finding and none contradicts it. Juno may include it as a cited repeated signal in the draft.
+- **High.** At least two independent notes directly support the finding and none contradicts it. Juno can show it as a repeated signal.
 
-Medium applies when one note directly supports the finding or the supporting notes may describe the same report. Count known duplicates once and leave uncertain duplicates out of the independent count. For example, if two selected notes share a duplicate group and there is no other report, show one report and medium confidence. The PM checks uncertain independence before using the finding.
+- **Medium.** One note supports the finding, or the notes might describe the same report. If two notes share a duplicate group and there is no other report, show one report and medium confidence. Keep uncertain duplicates out of the independent count and flag them for the PM.
 
-Low applies when evidence is missing, indirect, or conflicting, or a citation check fails. Keep the claim out of the findings. Show the reason and one question the PM can answer to resolve the gap.
+- **Low.** Evidence is missing, indirect, or contradictory, or a citation check failed. Show the gap and give the PM one question to resolve it.
 
 **North Star** (Context):
 
-Always help the PM choose the next discovery action by citing selected Raw Signals for each customer finding, and never invent customer facts or turn a possible roadmap match into a confirmed commitment.
+Show the selected notes behind each finding. Use the biggest gap to suggest one thing the PM could investigate. Treat a roadmap match as something to check.
 
 ## Rules of Engagement
 
 **Agency Permission:**
 
-After the PM starts a run, Juno can read approved sources, group feedback, draft findings, assess strategy alignment, and propose possible roadmap matches and a next discovery action. The PM accepts, edits, or rejects each section and decides whether to use or share the brief. Juno has no write or send tools.
+Once the PM clicks Run, Juno can read the approved sources, group notes, and draft findings. It can flag strategy alignment and possible roadmap matches. The PM makes the decision to use or share the brief. The workflow ends at a private draft.
 
 **Access Control:**
 
-Run under the current PM’s access. Read only the 1 to 5 items selected from RocketShip Raw Signals plus the approved Product Strategy One-Pager and Product Roadmap. Use selected Raw Signals as the only customer evidence, strategy for priority context, and roadmap for possible matches. Keep unselected notes, the Engineering Capacity Note, the Sales Pipeline Snapshot, Jira, CRM, and messaging out of reach. Keep draft data within the active PM session.
+Use the current PM’s access. Read the selected Raw Signals plus the approved Product Strategy One-Pager and Product Roadmap. Customer findings come only from the selected notes. Keep the draft in the PM’s session.
 
 **Fallback Protocols:**
 
-On a scope or permission failure, stop and tell the PM which approved input needs attention without revealing inaccessible data. If evidence is missing or sources conflict, show the supported sections and flag the gaps or conflicting accounts. If a check fails, show the failed check and ask the PM to revise the draft or select better evidence. On timeout or processing error, return only verified sections if available, explain where the run stopped, and let the PM start a new run.
+If a source is unavailable or accounts disagree, show the supported sections and explain the gap. If a citation check fails, leave that claim out and tell the PM what to check. On a timeout or processing error, show only sections that passed the check and say where the run ended. If access is denied, stop and name the approved input that needs attention.
 
 **Checkpoints:**
 
-At the start, the PM confirms scope by selecting the notes and starting the run. Juno checks evidence links before showing the draft. The PM reviews all sections before downstream use and resolves any unsupported claims, conflicts, or uncertain roadmap matches. The PM’s edits override generated text in the current session.
+The PM sets the scope by selecting the notes. Juno checks the draft before it appears. The PM accepts, edits, or rejects each section and resolves any uncertainty before using it. The PM’s edits take precedence in that session.

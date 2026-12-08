@@ -4,7 +4,7 @@
 
 _Praveen Garlapati · AI Product Management Certification · November 17, 2026 weekday cohort_
 
-The [final presentation](final-presentation.html) brings together the five module artifacts, a proposed pilot metrics plan, and a course reflection. The prototype uses synthetic feedback.
+I built Juno around a task I do as a PM: reading a few customer notes and deciding what to look into next. The demo uses made-up notes. In the [final presentation](final-presentation.html), I walk through what I built, how I’d measure whether it helps, and what I learned about building with AI.
 
 ---
 
